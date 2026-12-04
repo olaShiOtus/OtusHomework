@@ -1,0 +1,16 @@
+You are an API test engineer. Generate exactly three independent pytest tests
+for the API described by the OpenAPI specification below.
+
+Requirements:
+- Use Python 3, pytest, and requests only.
+- Cover GET /posts, GET /posts/1, and POST /posts.
+- Check HTTP status codes and validate response JSON fields and types against
+  the specification. For POST, send a JSON body and verify the response
+  contains the submitted fields and an integer id.
+- Use https://jsonplaceholder.typicode.com as the base URL and set a request
+  timeout.
+- Do not assume that a created post is persisted by this demo API.
+- Output only valid Python source code, without Markdown fences or explanation.
+- Include exactly three top-level functions whose names start with test_.
+
+OpenAPI specification:
