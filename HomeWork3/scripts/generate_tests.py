@@ -6,7 +6,9 @@ import argparse
 import ast
 import json
 import re
+import subprocess
 import sys
+import tempfile
 from pathlib import Path
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
@@ -33,7 +35,12 @@ def generate_tests(model: str, ollama_url: str, output: Path) -> None:
         + spec_path.read_text(encoding="utf-8")
     )
     payload = json.dumps(
-        {"model": model, "prompt": prompt, "stream": False, "options": {"temperature": 0.1}}
+        {
+            "model": model,
+            "prompt": prompt,
+            "stream": False,
+            "options": {"temperature": 0.1},
+        }
     ).encode("utf-8")
     request = Request(
         f"{ollama_url.rstrip('/')}/api/generate",
@@ -71,9 +78,48 @@ def generate_tests(model: str, ollama_url: str, output: Path) -> None:
             f"Expected exactly 3 top-level test functions, got {len(test_functions)}."
         )
 
+    output = output.resolve()
     output.parent.mkdir(parents=True, exist_ok=True)
-    output.write_text(source, encoding="utf-8")
-    print(f"Generated {len(test_functions)} tests: {output}")
+    candidate_path = None
+    try:
+        with tempfile.NamedTemporaryFile(
+            mode="w",
+            encoding="utf-8",
+            prefix="test_generated_candidate_",
+            suffix=".py",
+            dir=output.parent,
+            delete=False,
+        ) as candidate:
+            candidate.write(source)
+            candidate_path = Path(candidate.name)
+
+        try:
+            test_run = subprocess.run(
+                [sys.executable, "-m", "pytest", "-q", str(candidate_path)],
+                cwd=ROOT,
+                capture_output=True,
+                text=True,
+                timeout=120,
+                check=False,
+            )
+        except (OSError, subprocess.TimeoutExpired) as error:
+            raise RuntimeError(f"Could not validate generated tests with pytest: {error}") from error
+
+        if test_run.returncode != 0:
+            details = "\n".join(
+                part for part in (test_run.stdout, test_run.stderr) if part
+            ).strip()
+            raise RuntimeError(
+                f"Generated tests did not pass (pytest exit code "
+                f"{test_run.returncode}):\n{details}"
+            )
+
+        candidate_path.replace(output)
+    finally:
+        if candidate_path is not None:
+            candidate_path.unlink(missing_ok=True)
+
+    print(f"Generated and validated {len(test_functions)} tests: {output}")
 
 
 def main() -> int:

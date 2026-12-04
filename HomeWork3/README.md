@@ -32,9 +32,10 @@ python .\scripts\generate_tests.py
 ```
 
 Генератор передаёт промпт из `prompts/api_tests.prompt.txt` и спецификацию
-`openapi/jsonplaceholder.yaml` локальному Ollama API, проверяет синтаксис и
-наличие ровно трёх pytest-тестов, затем сохраняет результат в
-`tests/test_jsonplaceholder_api.py`.
+`openapi/jsonplaceholder.yaml` локальному Ollama API, проверяет синтаксис,
+наличие ровно трёх pytest-тестов и запускает их. Результат сохраняется в
+`tests/test_jsonplaceholder_api.py`, только если все тесты прошли; иначе
+текущий файл не перезаписывается.
 
 Для другой модели или адреса Ollama:
 
